@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>TV Box Corner — Unduh Aplikasi TV</title>
+<title>Nigi Studio — Unduh Aplikasi TV</title>
 <meta name="description" content="Kumpulan aplikasi untuk nonton TV, IPTV, dan YouTube tanpa iklan di Android TV / STB.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -122,7 +122,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   <div class="wrap nav">
     <a href="#" class="brand">
       <div class="brand-logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1a0f00" stroke-width="2.4" stroke-linecap="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 2l4 4 4-4"/></svg></div>
-      <span>TV Box Corner</span>
+      <span>Nigi Studio</span>
     </a>
     <ul>
       <li><a href="#apps">Aplikasi</a></li>
@@ -203,7 +203,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
 <footer>
   <div class="wrap">
-    <span>© <span id="yr"></span> TV Box Corner</span>
+    <span>© <span id="yr"></span> Nigi Studio</span>
     <span>Aplikasi milik pengembang masing-masing.</span>
   </div>
 </footer>
@@ -263,7 +263,7 @@ render();
   if (VISITOR_API) {
     fetch(VISITOR_API).then(r=>r.text()).then(t=>el.textContent=t.trim()).catch(()=>el.textContent='—');
   } else {
-    let n = 0; try { n = (+localStorage.getItem('tvbc_visits')||0)+1; localStorage.setItem('tvbc_visits', n); } catch(e){ n = 1; }
+    let n = 0; try { n = (+localStorage.getItem('nigi_visits')||0)+1; localStorage.setItem('nigi_visits', n); } catch(e){ n = 1; }
     el.textContent = n.toLocaleString('id-ID');
   }
 })();
