@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>TV Box Corner — Unduh Aplikasi TV</title>
+<meta name="description" content="Kumpulan aplikasi untuk nonton TV, IPTV, dan YouTube tanpa iklan di Android TV / STB.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0f1a; --bg2:#121829; --card:#161d31; --line:#26304a;
+  --text:#eef2ff; --muted:#9aa5c4; --accent:#ffb020; --accent2:#ff5c7a; --ok:#2ee59d;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+
+/* header */
+header{position:sticky;top:0;z-index:50;background:rgba(11,15,26,.8);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:64px;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.1rem}
+.brand-logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center}
+.nav ul{display:flex;gap:22px;list-style:none;font-size:.92rem;color:var(--muted)}
+.nav ul a:hover{color:var(--text)}
+.visitor{display:flex;align-items:center;gap:8px;font-size:.8rem;background:var(--card);border:1px solid var(--line);padding:6px 12px;border-radius:999px;white-space:nowrap}
+.visitor .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);animation:pulse 1.6s infinite}
+.visitor b{color:var(--ok)}
+@keyframes pulse{50%{opacity:.35}}
+
+/* hero */
+.hero{position:relative;padding:80px 0 60px;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:-40% -10% auto auto;width:620px;height:620px;background:radial-gradient(circle,rgba(255,92,122,.25),transparent 65%);pointer-events:none}
+.hero::after{content:"";position:absolute;left:-200px;bottom:-250px;width:560px;height:560px;background:radial-gradient(circle,rgba(255,176,32,.18),transparent 65%);pointer-events:none}
+.hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;position:relative;z-index:1}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:rgba(255,176,32,.1);border:1px solid rgba(255,176,32,.3);padding:5px 12px;border-radius:999px;margin-bottom:18px}
+.hero h1{font-size:clamp(2.2rem,5vw,3.6rem);line-height:1.1;font-weight:800;margin-bottom:16px}
+.hero h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--muted);font-size:1.05rem;max-width:520px;margin-bottom:28px}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:12px;font-weight:700;font-size:.95rem;transition:.25s;border:1px solid transparent;cursor:pointer}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#1a0f00}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(255,92,122,.35)}
+.btn-ghost{border-color:var(--line);background:var(--card)}
+.btn-ghost:hover{border-color:var(--accent)}
+
+/* tv illustration */
+.tv{position:relative;aspect-ratio:16/10;border-radius:22px;background:#05070d;border:10px solid #1c2338;box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden}
+.tv-screen{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:14px;background:linear-gradient(160deg,#1a1240,#0d1a33)}
+.tv-tile{border-radius:8px;background:linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.06);animation:glow 4s infinite}
+.tv-tile:nth-child(2){animation-delay:.6s}.tv-tile:nth-child(4){animation-delay:1.2s}.tv-tile:nth-child(6){animation-delay:1.8s}
+.tv-tile.big{grid-column:span 2;background:linear-gradient(135deg,rgba(255,176,32,.5),rgba(255,92,122,.4))}
+@keyframes glow{50%{border-color:rgba(255,176,32,.5)}}
+.tv-stand{width:30%;height:14px;margin:10px auto 0;border-radius:0 0 12px 12px;background:#1c2338}
+.live{position:absolute;top:22px;right:22px;font-size:.7rem;font-weight:800;background:var(--accent2);padding:3px 8px;border-radius:6px;z-index:2}
+
+/* sections */
+section{padding:70px 0}
+.sec-head{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;margin-bottom:30px}
+.sec-head h2{font-size:clamp(1.6rem,3vw,2.2rem);font-weight:800}
+.sec-head p{color:var(--muted)}
+
+.tools{display:flex;gap:10px;flex-wrap:wrap}
+.search{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;color:var(--text);font:inherit;font-size:.9rem;min-width:220px}
+.search:focus{outline:none;border-color:var(--accent)}
+.chip{background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:8px 14px;font:inherit;font-size:.85rem;cursor:pointer}
+.chip.on{color:#1a0f00;background:var(--accent);border-color:var(--accent);font-weight:700}
+
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+.app{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:12px;transition:.25s}
+.app:hover{transform:translateY(-4px);border-color:rgba(255,176,32,.5)}
+.app-top{display:flex;align-items:center;gap:14px}
+.icon{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;flex-shrink:0;overflow:hidden}
+.icon img{width:100%;height:100%;object-fit:cover}
+.app h3{font-size:1.1rem;font-weight:700}
+.badge{font-size:.7rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.app p{color:var(--muted);font-size:.9rem;flex:1}
+.app .btn{justify-content:center;width:100%}
+.empty{display:none;color:var(--muted);text-align:center;padding:30px}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;counter-reset:s}
+.step{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:24px;position:relative}
+.step::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:rgba(255,176,32,.12);color:var(--accent);font-weight:800;margin-bottom:14px}
+.step h4{margin-bottom:6px}
+.step p{color:var(--muted);font-size:.9rem}
+
+/* faq */
+.faq{display:grid;gap:12px;max-width:800px}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px}
+summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:10px}
+summary::after{content:"+";color:var(--accent);font-size:1.3rem;line-height:1}
+details[open] summary::after{content:"−"}
+details p{color:var(--muted);margin-top:10px;font-size:.92rem}
+
+footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:.85rem}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,120px);background:var(--card);border:1px solid var(--accent);padding:12px 18px;border-radius:12px;font-size:.9rem;transition:.35s;z-index:99;max-width:calc(100% - 32px);opacity:0;visibility:hidden}
+.toast.show{transform:translate(-50%,0);opacity:1;visibility:visible}
+
+.reveal{opacity:0;transform:translateY(24px);transition:.6s}
+.reveal.in{opacity:1;transform:none}
+
+@media (max-width:860px){
+  .hero-grid{grid-template-columns:1fr}
+  .nav ul{display:none}
+  .hero{padding:50px 0 30px}
+}
+@media (max-width:480px){
+  .wrap{padding:0 16px}
+  .search{min-width:0;width:100%}
+  .brand span{display:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a href="#" class="brand">
+      <div class="brand-logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1a0f00" stroke-width="2.4" stroke-linecap="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 2l4 4 4-4"/></svg></div>
+      <span>TV Box Corner</span>
+    </a>
+    <ul>
+      <li><a href="#apps">Aplikasi</a></li>
+      <li><a href="#cara">Cara Pasang</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+    <div class="visitor" title="Jumlah pengunjung"><span class="dot"></span>Pengunjung <b id="visitors">—</b></div>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap hero-grid">
+    <div class="reveal">
+      <span class="tag">📺 Android TV · STB · HP</span>
+      <h1>Salah belok, wak? <span>Tenang, di sini tempatnya.</span></h1>
+      <p>Buat akses channel, pakai OTT Navigator ya. Semua aplikasi yang kamu butuhkan buat nonton TV, IPTV, sampai YouTube tanpa iklan bisa diunduh di bawah.</p>
+      <div class="btns">
+        <a href="#apps" class="btn btn-primary">⬇ Lihat Aplikasi</a>
+        <a href="#cara" class="btn btn-ghost">Cara Pasang APK</a>
+      </div>
+    </div>
+    <div class="reveal">
+      <div class="tv">
+        <span class="live">● LIVE</span>
+        <div class="tv-screen">
+          <div class="tv-tile big"></div><div class="tv-tile"></div>
+          <div class="tv-tile"></div><div class="tv-tile"></div><div class="tv-tile"></div>
+          <div class="tv-tile"></div><div class="tv-tile"></div><div class="tv-tile"></div>
+        </div>
+      </div>
+      <div class="tv-stand"></div>
+    </div>
+  </div>
+</div>
+
+<section id="apps">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <h2>Pilih Aplikasimu</h2>
+        <p>Klik tombol unduh, file APK langsung tersimpan.</p>
+      </div>
+      <div class="tools">
+        <input id="q" class="search" type="search" placeholder="Cari aplikasi…" aria-label="Cari aplikasi">
+        <button class="chip on" data-f="all">Semua</button>
+        <button class="chip" data-f="tv">TV &amp; IPTV</button>
+        <button class="chip" data-f="video">Video</button>
+      </div>
+    </div>
+    <div class="apps" id="appList"></div>
+    <p class="empty" id="empty">Aplikasi tidak ditemukan 🤔</p>
+  </div>
+</section>
+
+<section id="cara" style="background:linear-gradient(180deg,transparent,rgba(18,24,41,.7),transparent)">
+  <div class="wrap">
+    <div class="sec-head reveal"><div><h2>Cara Pasang di Android TV</h2><p>Empat langkah, beres.</p></div></div>
+    <div class="steps">
+      <div class="step reveal"><h4>Unduh APK</h4><p>Pilih aplikasi di atas lalu tekan tombol unduh. Bisa lewat browser di TV atau HP.</p></div>
+      <div class="step reveal"><h4>Izinkan Sumber Lain</h4><p>Buka Setelan → Keamanan → aktifkan "Sumber tidak dikenal" untuk browser / file manager.</p></div>
+      <div class="step reveal"><h4>Install</h4><p>Buka file APK dari folder Download, lalu tekan Install dan tunggu selesai.</p></div>
+      <div class="step reveal"><h4>Masukkan Playlist</h4><p>Untuk OTT Navigator / M3U IPTV, tambahkan link playlist M3U kamu, lalu mulai nonton.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="sec-head reveal"><div><h2>Pertanyaan Umum</h2></div></div>
+    <div class="faq reveal">
+      <details><summary>Kenapa OTT Navigator tidak ada channel-nya?</summary><p>OTT Navigator hanya pemutar. Kamu perlu menambahkan playlist (link M3U) agar daftar channel muncul.</p></details>
+      <details><summary>Bedanya OTT Navigator dan M3U IPTV?</summary><p>Keduanya pemutar playlist. M3U IPTV lebih ringan dan nyaman dipakai dengan remot Android TV, tampilannya mirip TiviMate.</p></details>
+      <details><summary>SmartTube aman dipakai?</summary><p>SmartTube adalah aplikasi open-source untuk menonton YouTube di TV tanpa iklan. File diambil langsung dari rilis resmi GitHub-nya.</p></details>
+      <details><summary>Bisa dipasang di HP?</summary><p>Bisa, semua APK berjalan di Android. Hanya saja tampilannya dioptimalkan untuk layar TV.</p></details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="yr"></span> TV Box Corner</span>
+    <span>Aplikasi milik pengembang masing-masing.</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ====== Data aplikasi — ubah / tambah di sini ====== */
+const APPS = [
+  { name:"OTT Navigator", cat:"tv", label:"IPTV Player", img:"assets/img/ott.png", color:"#3b82f6",
+    desc:"Aplikasi buat nonton TV, tapi harus pakai playlist :v", url:"/OTTNavigator_1.7.3.3.apk" },
+  { name:"M3U IPTV", cat:"tv", label:"IPTV Player", img:"assets/img/m3u.jpg", color:"#10b981",
+    desc:"Nonton TV lebih mudah dan nyaman pakai remot Android TV (mirip TiviMate).", url:"https://m3u-ip.tv/latest-android.apk" },
+  { name:"SmartTube", cat:"video", label:"YouTube", img:"assets/img/smarttube.png", color:"#ef4444",
+    desc:"Nonton YouTube tanpa iklan di TV.", url:"https://github.com/yuliskov/SmartTubeNext/releases/download/latest/smarttube_stable.apk" },
+  { name:"BitTV", cat:"tv", label:"TV & Olahraga", img:"assets/img/bittv.jpg", color:"#f59e0b",
+    desc:"Aplikasi buatan anak bangsa untuk nonton TV dan siaran olahraga gratis.", url:"/BitTV-v2.1.2-dogkiller.apk" }
+];
+
+/* Isi dengan URL penghitung pengunjung (mengembalikan teks angka). Kosong = pakai hitungan lokal. */
+const VISITOR_API = "";
+
+const list = document.getElementById('appList');
+const tvIcon = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M10 10l4 2-4 2z" fill="#fff"/></svg>';
+
+function render(){
+  const q = document.getElementById('q').value.toLowerCase().trim();
+  const f = document.querySelector('.chip.on').dataset.f;
+  const items = APPS.filter(a => (f==='all'||a.cat===f) && (a.name+a.desc).toLowerCase().includes(q));
+  list.innerHTML = items.map(a => `
+    <article class="app">
+      <div class="app-top">
+        <div class="icon" style="background:${a.color}"><img src="${a.img}" alt="" onerror="this.replaceWith(document.createRange().createContextualFragment(tvIcon))"></div>
+        <div><span class="badge">${a.label}</span><h3>${a.name}</h3></div>
+      </div>
+      <p>${a.desc}</p>
+      <a class="btn btn-primary" href="${a.url}" data-name="${a.name}" download>⬇ Unduh APK</a>
+    </article>`).join('');
+  document.getElementById('empty').style.display = items.length ? 'none' : 'block';
+}
+document.getElementById('q').addEventListener('input', render);
+document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
+  document.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
+  c.classList.add('on'); render();
+}));
+list.addEventListener('click', e => {
+  const b = e.target.closest('[data-name]'); if(!b) return;
+  const t = document.getElementById('toast');
+  t.textContent = `Mengunduh ${b.dataset.name}… cek folder Download ya, wak!`;
+  t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 3000);
+});
+render();
+
+/* penghitung pengunjung */
+(function(){
+  const el = document.getElementById('visitors');
+  if (VISITOR_API) {
+    fetch(VISITOR_API).then(r=>r.text()).then(t=>el.textContent=t.trim()).catch(()=>el.textContent='—');
+  } else {
+    let n = 0; try { n = (+localStorage.getItem('tvbc_visits')||0)+1; localStorage.setItem('tvbc_visits', n); } catch(e){ n = 1; }
+    el.textContent = n.toLocaleString('id-ID');
+  }
+})();
+
+document.getElementById('yr').textContent = new Date().getFullYear();
+
+const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add('in')), {threshold:.12});
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+</body>
+</html>
