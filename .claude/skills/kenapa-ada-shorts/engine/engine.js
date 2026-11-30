@@ -242,7 +242,7 @@ function makeChar(id, spec) {
   // kepala
   const head = new THREE.Group(); head.position.y = 1.78; rig.add(head);
   const HR = 0.36;
-  const skull = mk(new THREE.SphereGeometry(HR, 72, 54), SKIN, { out: 'l' }); head.add(skull);
+  const skull = mk(new THREE.SphereGeometry(HR, 72, 54), spec.skin || SKIN, { out: 'l' }); head.add(skull);
   // wajah (patch bola)
   const fc = document.createElement('canvas'); fc.width = fc.height = 512;
   const ftex = new THREE.CanvasTexture(fc); ftex.colorSpace = THREE.SRGBColorSpace;
@@ -279,6 +279,12 @@ function makeChar(id, spec) {
     const bun = sph(HR * 0.42, hc, { out: 'm' }); bun.position.set(0, HR * 1.12, -HR * 0.25); bun.scale.set(1.15, 0.85, 1); head.add(bun);
     for (const sx of [-1, 1]) { const pin = cyl(0.008, 0.008, 0.34, '#f2c230', { out: false }); pin.rotation.z = sx * 1.2; pin.position.set(sx * 0.08, HR * 1.15, -HR * 0.22); head.add(pin);
       const gem = sph(0.022, sx < 0 ? '#d0302a' : '#2e9a8a', { out: false }); gem.position.set(sx * 0.22, HR * 1.22, -HR * 0.22); head.add(gem); }
+  } else if (hair === 'spike') { // rambut jabrik pakai gel (gaya 2000-an)
+    const cap = mk(new THREE.SphereGeometry(HR * 1.05, 40, 24, 0, Math.PI * 2, 0, 1.05), hc, { out: 'l' }); cap.rotation.x = 0.12; head.add(cap);
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2, rr2 = i % 2 ? 0.55 : 0.3; const sp = mk(new THREE.ConeGeometry(0.075, 0.2, 10), hc, { out: 's' });
+      const nx = Math.cos(a) * rr2, nz = Math.sin(a) * rr2 + 0.08, ny = Math.sqrt(Math.max(0, 1 - nx * nx - nz * nz));
+      sp.position.set(nx * HR * 0.95, ny * HR * 0.95 + 0.04, nz * HR * 0.95); sp.lookAt(nx * 3, ny * 3 + 0.04, nz * 3); sp.rotateX(Math.PI / 2); head.add(sp); }
+    { const sp = mk(new THREE.ConeGeometry(0.09, 0.26, 10), hc, { out: 's' }); sp.position.set(0, HR * 1.05, 0.05); sp.rotation.x = 0.35; head.add(sp); }
   } else if (hair === 'pony') { // kuncir kuda (pemain wanita)
     const cap = mk(new THREE.SphereGeometry(HR * 1.07, 40, 24, 0, Math.PI * 2, 0, 1.5), hc, { out: 'l' }); cap.rotation.x = -0.42; cap.position.z = -0.015; head.add(cap);
     const tail = sph(HR * 0.3, hc, { out: 'm' }); tail.position.set(0, HR * 0.25, -HR * 1.12); tail.scale.set(0.8, 1.6, 0.8); head.add(tail);
@@ -1424,9 +1430,12 @@ function buildStadion() {
   const sb = new THREE.Mesh(new THREE.PlaneGeometry(13, 4.9), new THREE.MeshBasicMaterial({ map: sbT })); sb.position.set(0, 14.5, -(FZ + 4.2 + TI * step + 0.4)); g.add(sb);
   const sbF = box(13.6, 5.5, 0.4, '#1a1a1e'); sbF.position.set(0, 14.5, -(FZ + 4.2 + TI * step + 0.65)); g.add(sbF);
   const sbLeg = cyl(0.3, 0.3, 12, '#5a5f6a'); sbLeg.position.set(0, 6, -(FZ + 4.2 + TI * step + 0.8)); g.add(sbLeg);
-  g.userData.drawScore = (sc) => { const x = sbC.getContext('2d'), w = 1024, h = 384; x.fillStyle = '#0c0c12'; x.fillRect(0, 0, w, h);
-    x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 70px Poppins'; x.fillStyle = '#c8102e'; x.fillRect(40, 40, 380, 92); x.fillStyle = '#1b3f94'; x.fillRect(604, 40, 380, 92); x.fillStyle = '#a50044'; x.fillRect(794, 40, 190, 92);
-    x.fillStyle = '#fff'; x.fillText('MAN UTD', 230, 90); x.fillText('BARCELONA', 794, 90);
+  g.userData.drawScore = (sc, tm) => { const x = sbC.getContext('2d'), w = 1024, h = 384; x.fillStyle = '#0c0c12'; x.fillRect(0, 0, w, h);
+    tm = tm || TEAMS_DEF;
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 70px Poppins';
+    [[40, tm[0]], [604, tm[1]]].forEach(([x0, t]) => { const cs = t.c; if (t.split) cs.forEach((c, i) => { x.fillStyle = c; x.fillRect(x0 + i * 380 / cs.length, 40, 380 / cs.length, 92); });
+      else { x.fillStyle = cs[0]; x.fillRect(x0, 40, 380, 92); cs.slice(1).forEach((c, i) => { x.fillStyle = c; x.fillRect(x0, 120 + i * 10, 380, 10); }); } });
+    x.fillStyle = '#fff'; x.fillText(tm[0].long, 230, 90); x.fillText(tm[1].long, 794, 90);
     x.font = '900 190px Poppins'; x.fillStyle = '#ffd23a'; x.shadowColor = '#ff9a00'; x.shadowBlur = 24; x.fillText(String(sc[0]), 230, 270); x.fillText(String(sc[1]), 794, 270); x.fillText('-', 512, 262); x.shadowBlur = 0; sbT.needsUpdate = true; };
   g.userData.drawScore([0, 0]);
   // bangku cadangan di sisi timur
@@ -1463,16 +1472,42 @@ Object.assign(P, {
       if (mess) { for (let i = 0; i < 46; i++) { x.strokeStyle = ['#c8102e', '#1a1a1a', '#1b3f94'][i % 3]; x.lineWidth = 4 + r() * 5; x.beginPath(); x.moveTo(r() * w, r() * h); for (let k = 0; k < 4; k++) x.quadraticCurveTo(r() * w, r() * h, r() * w, r() * h); x.stroke(); }
         x.fillStyle = '#c8102e'; x.font = '900 72px Poppins'; x.save(); x.translate(w / 2, h / 2); x.rotate(-0.18); x.fillText('???', 0, 20); x.restore(); } });
     const g = new THREE.Group(); const b = box(2.6, 1.7, 0.06, '#fff', { mat: toon('#ffffff', { map: t, roughness: 0.3 }) }); g.add(b); const fr = box(2.72, 1.82, 0.04, '#9aa0a8', { out: 0.004 }); fr.position.z = -0.03; g.add(fr); return g; },
+  portal(r = 2.2) { const g = new THREE.Group();   // portal waktu: cincin bercahaya + pusaran
+    const ringM = new THREE.MeshStandardMaterial({ color: '#7ae8ff', emissive: '#3ad0ff', emissiveIntensity: 2.4 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.14, 20, 96), ringM); g.add(ring);
+    const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
+    const gr = x.createRadialGradient(256, 256, 10, 256, 256, 256); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.25, '#bff4ff'); gr.addColorStop(0.6, '#3a7aff'); gr.addColorStop(1, '#1a1060'); x.fillStyle = gr; x.fillRect(0, 0, 512, 512);
+    x.strokeStyle = 'rgba(255,255,255,0.55)'; x.lineWidth = 10; for (let i = 0; i < 5; i++) { x.beginPath(); for (let k = 0; k < 120; k++) { const a = k / 120 * Math.PI * 3 + i * 1.256, rr2 = k * 2.1; const px = 256 + Math.cos(a) * rr2, py = 256 + Math.sin(a) * rr2; k ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(r * 0.97, 64), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.92, side: THREE.DoubleSide, toneMapped: false })); disc.name = 'spinner'; g.add(disc);
+    const pl = new THREE.PointLight('#7ad8ff', 6, 9); pl.position.z = 0.6; g.add(pl); return g; },
+  ringLight() { const g = new THREE.Group(); const st = cyl(0.018, 0.022, 1.6, '#222', { out: 's' }); st.position.y = 0.8; g.add(st);
+    for (const a of [0, 2.1, 4.2]) { const l = cyl(0.012, 0.012, 0.5, '#222', { out: false }); l.position.set(Math.cos(a) * 0.18, 0.18, Math.sin(a) * 0.18); l.rotation.set(Math.sin(a) * 0.8, 0, -Math.cos(a) * 0.8); g.add(l); }
+    const rg = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.035, 12, 48), new THREE.MeshStandardMaterial({ color: '#fffaf0', emissive: '#fff4e0', emissiveIntensity: 2.2 })); rg.position.y = 1.72; g.add(rg);
+    const ph = P.phone(); ph.rotation.x = Math.PI / 2; ph.position.y = 1.72; g.add(ph); return g; },
+  tablet(dead = false) { const g = new THREE.Group(); const b = box(0.34, 0.016, 0.25, '#202430', { out: 0.006 }); g.add(b);
+    const c = document.createElement('canvas'); c.width = 256; c.height = 190; const x = c.getContext('2d');
+    if (dead) { x.fillStyle = '#050508'; x.fillRect(0, 0, 256, 190); x.strokeStyle = '#e03a2a'; x.lineWidth = 8; x.strokeRect(78, 70, 90, 46); x.fillStyle = '#e03a2a'; x.fillRect(168, 84, 10, 18); x.fillRect(86, 78, 10, 30); }
+    else { x.fillStyle = '#0d1a2e'; x.fillRect(0, 0, 256, 190); x.strokeStyle = '#3ae07a'; x.lineWidth = 6; x.beginPath(); [[10, 160], [60, 120], [110, 135], [160, 70], [246, 30]].forEach(([a, b2], i) => i ? x.lineTo(a, b2) : x.moveTo(a, b2)); x.stroke();
+      x.fillStyle = '#f2c230'; for (let i = 0; i < 5; i++) x.fillRect(20 + i * 46, 175 - (i * 23 + 20), 28, i * 23 + 20); x.fillStyle = '#fff'; x.font = '700 26px Poppins'; x.fillText('xG 4.2', 14, 34); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.31, 0.22), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); sc.rotation.x = -Math.PI / 2; sc.position.y = 0.009; g.add(sc); return g; },
   whistle() { const g = new THREE.Group(); const b = cyl(0.04, 0.04, 0.1, '#d8d8de', { out: 's' }); b.rotation.z = Math.PI / 2; g.add(b); return g; },
 });
-function setScore(s) { const st = sets.stadion; if (!st || !s.score) return; const k = s.score.join('-'); if (st.userData._sc === k) return; st.userData._sc = k; st.userData.drawScore(s.score); }
+const TEAMS_DEF = [{ short: 'MU', long: 'MAN UTD', c: ['#c8102e'] }, { short: 'BAR', long: 'BARCELONA', c: ['#1b3f94', '#a50044'], split: true }];
+// skor yang berubah di tengah shot: s.scoreAt = [[t, a, b], ...] (waktu lokal) → menimpa s.score & s.bug.s
+function scoreNow(s, lt) { let sc = s.score; if (s.scoreAt) for (const [t, a, b] of s.scoreAt) if (lt >= t) sc = [a, b]; return sc; }
+function setScore(s, lt = 0) { const st = sets.stadion; const sc = scoreNow(s, lt); if (!st || !sc) return; const k = sc.join('-') + (s.teams ? s.teams[0].long : ''); if (st.userData._sc === k) return; st.userData._sc = k; st.userData.drawScore(sc, s.teams); }
 // papan skor siaran TV di pojok kiri atas (digambar ke frame 2D)
-function drawBug(b) { const x0 = 44, y0 = 70; ox.save(); ox.globalAlpha = 0.96;
-  ox.fillStyle = '#101018'; rr(ox, x0, y0, 470, 72, 14); ox.fill();
-  ox.fillStyle = '#c8102e'; ox.fillRect(x0 + 12, y0 + 12, 12, 48); ox.fillStyle = '#1b3f94'; ox.fillRect(x0 + 266, y0 + 12, 6, 48); ox.fillStyle = '#a50044'; ox.fillRect(x0 + 272, y0 + 12, 6, 48);
-  ox.fillStyle = '#fff'; ox.font = '800 36px Poppins'; ox.textBaseline = 'middle'; ox.textAlign = 'left'; ox.fillText('MU', x0 + 34, y0 + 37); ox.fillText('BAR', x0 + 286, y0 + 37);
-  ox.fillStyle = '#ffd23a'; ox.textAlign = 'center'; ox.fillText(`${b.s[0]} - ${b.s[1]}`, x0 + 175, y0 + 37);
-  ox.fillStyle = '#2a2a36'; rr(ox, x0 + 370, y0 + 12, 88, 48, 8); ox.fill(); ox.fillStyle = '#fff'; ox.font = '700 30px Poppins'; ox.fillText(b.t || '', x0 + 414, y0 + 37); ox.restore(); }
+function drawBug(b, tm, sc) { tm = tm || TEAMS_DEF; sc = sc || b.s; const x0 = 44, y0 = 70; ox.save(); ox.globalAlpha = 0.96;
+  ox.font = '800 36px Poppins'; ox.textBaseline = 'middle'; ox.textAlign = 'left';
+  const wL = Math.max(64, ox.measureText(tm[0].short).width), wR = Math.max(64, ox.measureText(tm[1].short).width);
+  const xS = x0 + 34 + wL + 70, xR = xS + 70, xT = xR + 18 + wR + 14, W = xT - x0 + 100;
+  ox.fillStyle = '#101018'; rr(ox, x0, y0, W, 72, 14); ox.fill();
+  const bar = (x, cs) => cs.forEach((c, i) => { ox.fillStyle = c; ox.fillRect(x + i * 12 / cs.length, y0 + 12, 12 / cs.length, 48); });
+  bar(x0 + 12, tm[0].c); bar(xR - 2, tm[1].c);
+  ox.fillStyle = '#fff'; ox.fillText(tm[0].short, x0 + 34, y0 + 37); ox.fillText(tm[1].short, xR + 18, y0 + 37);
+  ox.fillStyle = '#ffd23a'; ox.textAlign = 'center'; ox.fillText(`${sc[0]} - ${sc[1]}`, xS, y0 + 37);
+  ox.fillStyle = '#2a2a36'; rr(ox, xT, y0 + 12, 88, 48, 8); ox.fill(); ox.fillStyle = '#fff'; ox.font = '700 30px Poppins'; ox.fillText(b.t || '', xT + 44, y0 + 37); ox.restore(); }
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 // path keyframe: [[t, x, z] ...] (aktor) atau [[t, x, y, z, lengkung] ...] (prop) → posisi linear + lengkung parabola per segmen
 function pathAt(path, lt, dim) {
@@ -1539,6 +1574,10 @@ function applyActor(ch, a, lt, dur) {
     if (d > -0.28 && d < 0.6) { ch.arms[0].rotation.z = -0.8; ch.arms[1].rotation.z = 0.5; rig.rotation.x = -0.08; } }
   if (a.headAt != null) { const d = lt - a.headAt; if (d > -0.35 && d < 0.35) { const k = 1 - Math.abs(d) / 0.35; rig.position.y += 0.55 * k; ch.head.rotation.x = d > 0 ? 0.5 * Math.sin(Math.min(1, d / 0.15) * Math.PI) : 0; ch.arms.forEach((a2, i) => a2.rotation.z = (i ? 1 : -1) * 0.9 * k); } }
   if (a.diveAt != null && lt > a.diveAt) { const k = ease.o(Math.min(1, (lt - a.diveAt) / 0.4)), dr = a.diveDir || 1; rig.rotation.z = -dr * 1.4 * k; rig.position.x = dr * 1.1 * k; rig.position.y = 0.5 * Math.sin(Math.PI * Math.min(1, k * 1.2)) + 0.25 * k; ch.arms.forEach(a2 => a2.rotation.z = dr * 2.8 * k); }
+  if (a.flipAt != null && lt > a.flipAt) { const d = lt - a.flipAt, k = Math.min(1, d / 0.55), k2 = d > 0.55 ? ease.o(Math.min(1, (d - 0.55) / 0.3)) : 0;   // tendangan salto: berputar di pinggul
+    const th = -2.7 * ease.o(k) + 1.2 * k2, hipY = 1.0 + 0.9 * Math.sin(Math.PI * k) - 0.75 * k2, H = 1.0;
+    rig.rotation.x = th; rig.position.y = hipY - H * Math.cos(th); rig.position.z = -H * Math.sin(th);
+    ch.legs[0].rotation.x = -1.2 * Math.sin(Math.PI * k); ch.arms.forEach((a2, i) => a2.rotation.z = (i ? 1 : -1) * 1.6); }
   if (a.slipAt != null && lt > a.slipAt) { const k = ease.o(Math.min(1, (lt - a.slipAt) / 0.35)); rig.rotation.x = -1.45 * k; rig.position.y = 0.3 * k; rig.position.z = -0.7 * k; ch.legs.forEach(l => l.rotation.x = -0.9 * k); ch.arms.forEach((a2, i) => a2.rotation.z = (i ? 1 : -1) * 2.2 * k); }
   if (anim === 'sit') { ch.legs.forEach(l => l.rotation.x = -1.45); ch.arms.forEach(a2 => a2.rotation.x = -0.5); }
   if (anim === 'turn') r.rotation.y = ((a.rot || 0) + ((a.rot2 ?? 0) - (a.rot || 0)) * ease.io(Math.min(1, lt / 0.5))) * Math.PI / 180;
@@ -1564,6 +1603,7 @@ function applyProp(o, s, lt, dur) {
   const spn = o.getObjectByName('spinner'); if (spn && s.path) { // bola menggelinding: putar sesuai jarak tempuh
     let dist = 0, ax = 0, az = 1; for (let i = 0; i < s.path.length - 1; i++) { const a = s.path[i], b = s.path[i + 1]; const k = Math.max(0, Math.min(1, (lt - a[0]) / (b[0] - a[0]))); dist += Math.hypot(b[1] - a[1], b[3] - a[3]) * k; if (lt >= a[0]) { ax = b[1] - a[1]; az = b[3] - a[3]; } }
     const L = Math.hypot(ax, az) || 1; spn.rotation.set(0, 0, 0); spn.rotateOnWorldAxis(new THREE.Vector3(az / L, 0, -ax / L), dist / 0.17); }
+  else if (spn && s.swirl) spn.rotation.z = -CUR_T * s.swirl;   // pusaran portal
   if (s.osc) o.position.y += Math.sin(lt * (s.osc[1] || 6)) * s.osc[0];          // gerak naik-turun (mis. roller cat)
   const sc = s.scale ?? 1; if (s.grow) { const k = ease.o(Math.min(1, lt / s.grow)); o.scale.setScalar(sc * Math.max(0.001, k)); } else o.scale.setScalar(sc);
   if (s.growY) o.scale.y *= Math.max(0.001, Math.min(1, (lt - (s.growStart || 0)) / s.growY));   // sapuan cat tumbuh ke atas
@@ -1589,7 +1629,7 @@ window.renderAt = function (T) {
   camera.fov = c.fov2 ? c.fov + (c.fov2 - c.fov) * k : (c.fov || 35); camera.updateProjectionMatrix();
   if (c.roll) camera.rotation.z += c.roll;
   // suasana → cahaya, langit, kabut, lampu, grading
-  setGate(s); setScore(s);
+  setGate(s); setScore(s, lt);
   const md = applyMood(s, sets[s.set], tg);
   const su = sets[s.set].userData;
   if (su.followSun) { sun.position.x += tg[0] - su.sunTarget[0]; sun.position.z += tg[2] - su.sunTarget[2]; sun.target.position.set(tg[0], 0, tg[2]); sun.target.updateMatrixWorld(); }
@@ -1618,7 +1658,7 @@ window.renderAt = function (T) {
     (s.icons || []).forEach(ic => { if (lt >= (ic.t || 0)) drawIcon(ic, lt - (ic.t || 0)); });
     (s.callouts || []).forEach(co => { if (lt >= (co.t || 0)) drawCallout(co, lt - (co.t || 0)); });
   }
-  if (s.bug) drawBug(s.bug);
+  if (s.bug) drawBug(s.bug, s.teams, s.scoreAt ? scoreNow(s, lt) : s.bug.s);
   const HF = STORY.finish === 'hyperframes';     // caption & rumus digambar oleh HyperFrames (HTML/GSAP), bukan engine
   if (s.math && !HF) drawMath(s.math, lt);
   const cap = capAt(T);
