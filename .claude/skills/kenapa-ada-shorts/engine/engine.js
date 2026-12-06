@@ -1501,6 +1501,17 @@ function buildKantor() { // ruang rapat kantor liga: lantai kayu gelap, meja rap
   return g;
 }
 Object.assign(P, {
+  tire() { const g = new THREE.Group(); const t = mk(new THREE.TorusGeometry(0.28, 0.1, 16, 40), '#1c1c20', { out: 'm' }); t.rotation.x = Math.PI / 2; t.position.y = 0.1; g.add(t); return g; },
+  // --- papan klasemen di kaki penyangga; covered=true → ditutup kain merah tua menjuntai
+  standBoard(covered = true) { const g = new THREE.Group(); const W = 1.3, H = 1.6;
+    for (const sx of [-1, 1]) { const l = box(0.05, 1.9, 0.05, '#6a4a2a'); l.position.set(sx * 0.55, 0.95, 0); l.rotation.z = sx * 0.06; g.add(l); }
+    const t = canvasTex(400, 500, (x, w, h) => { x.fillStyle = '#16203a'; x.fillRect(0, 0, w, h); x.fillStyle = '#f2c230'; x.font = '900 40px Poppins'; x.textAlign = 'center'; x.fillText('KLASEMEN', w / 2, 52);
+      for (let i = 0; i < 10; i++) { x.fillStyle = i === 0 ? '#c8102e' : i % 2 ? '#22305a' : '#1c2848'; x.fillRect(20, 76 + i * 40, w - 40, 36); x.fillStyle = '#fff'; x.font = '700 22px Poppins'; x.textAlign = 'left'; x.fillText(String(i + 1) + '.  ' + (i === 0 ? 'KING EMYU' : 'KLUB ' + 'ABCDEFGHIJ'[i]), 34, 102 + i * 40); } });
+    const b = box(W, H, 0.04, '#fff', { mat: toon('#ffffff', { map: t }) }); b.position.set(0, 1.25, 0.04); g.add(b);
+    if (covered) { const geo = new THREE.PlaneGeometry(W + 0.25, H + 0.45, 24, 24); const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i); pos.setZ(i, 0.05 + Math.sin(x * 9 + y * 2) * 0.025 + (y < -H / 2 ? (-H / 2 - y) * 0.15 : 0)); }
+      geo.computeVertexNormals(); const c = new THREE.Mesh(geo, STYLE3D ? new THREE.MeshStandardMaterial({ color: '#7a1420', roughness: 0.85, side: THREE.DoubleSide }) : toon('#7a1420')); c.castShadow = true; c.position.set(0, 1.2, 0.07); c.name = 'cloth'; g.add(c); }
+    return g; },
   // --- TV layar datar: state 'on' (siaran bola beranimasi), 'off' (hitam mengilap), 'pecah' (kaca retak)
   tvSet(state = 'on', label = 'MU 0 - 2 LAWAN', w = 1.3, h = 0.76) { const g = new THREE.Group(); const dark = STYLE3D ? new THREE.MeshStandardMaterial({ color: '#141418', roughness: 0.35, metalness: 0.3 }) : toon('#141418');
     const bz = new THREE.Mesh(new RoundedBoxGeometry(w, h, 0.05, 3, 0.012), dark); bz.castShadow = true; bz.position.y = h / 2 + 0.12; g.add(bz);
@@ -1688,6 +1699,7 @@ function applyActor(ch, a, lt, dur) {
   if (anim === 'throw') { const k = Math.min(1, lt / 0.28), k2 = Math.max(0, Math.min(1, (lt - 0.28) / 0.14)); ch.arms[1].rotation.set(-2.9 * k + 1.8 * k2, 0, 0.15); rig.rotation.x = -0.08 * k + 0.22 * k2; }
   if (anim === 'punch') { const k = ease.o(Math.max(0, Math.min(1, (lt - 0.15) / 0.12))); ch.arms[1].rotation.set(-0.6 - 1.0 * k, 0, 0.1); ch.arms[0].rotation.set(-0.9, 0, 0.3); rig.rotation.x = 0.04 + 0.16 * k; rig.position.z = 0.12 * k; }
   if (anim === 'fist') { ch.arms.forEach((a2, i) => a2.rotation.set(-0.9 - Math.abs(Math.sin(lt * 30)) * 0.05, 0, (i ? -1 : 1) * 0.35)); rig.position.x = Math.sin(lt * 50) * 0.01; }
+  if (anim === 'salto') { const k = Math.max(0, Math.min(1, lt / 0.7)); const th = -k * Math.PI * 2; rig.rotation.x = th; rig.position.y = Math.sin(k * Math.PI) * 1.0 + 0.95 * (1 - Math.cos(th)); ch.legs[0].rotation.x = -1.2 * Math.sin(k * Math.PI); ch.legs[1].rotation.x = 0.9 * Math.sin(k * Math.PI * 2); ch.arms.forEach((a2, i) => a2.rotation.z = (i ? 1 : -1) * 1.2); }
   if (anim === 'kneel') { rig.position.y = -0.42; ch.legs.forEach(l => l.rotation.x = 1.35); rig.rotation.x = 0.28; ch.head.rotation.x = 0.35; ch.arms.forEach(a2 => a2.rotation.x = -0.25); }
   if (anim === 'slam') { const k = Math.max(0, Math.sin(Math.min(lt, 0.9) * Math.PI / 0.45)); ch.arms.forEach(a2 => a2.rotation.x = -0.6 - k * 1.6); rig.rotation.x = 0.1 + (1 - k) * 0.1; }
   if (a.kickAt != null) { const d = lt - a.kickAt, L = ch.legs[1];   // tendangan kaki kanan: ayun belakang → tendang depan
