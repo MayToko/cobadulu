@@ -1501,6 +1501,23 @@ function buildKantor() { // ruang rapat kantor liga: lantai kayu gelap, meja rap
   return g;
 }
 Object.assign(P, {
+  // --- joran pancing: gagang di origin, ujung condong ke +z; senar + pelampung merah-putih
+  rod(len = 2.2) { const g = new THREE.Group(); const r = cyl(0.012, 0.022, len, '#6a4a2a', { out: 's' }); r.rotation.x = 0.9; r.position.set(0, Math.cos(0.9) * len / 2, Math.sin(0.9) * len / 2); g.add(r);
+    const tip = [0, Math.cos(0.9) * len, Math.sin(0.9) * len]; const ln = cyl(0.002, 0.002, tip[1], '#f0f0f0', { out: false }); ln.position.set(0, tip[1] / 2, tip[2]); g.add(ln);
+    const bob = sph(0.04, '#d0302a', { out: 's' }); bob.position.set(0, 0.02, tip[2]); g.add(bob); const bw = sph(0.028, '#ffffff', { out: false }); bw.position.set(0, 0.06, tip[2]); g.add(bw); return g; },
+  // --- buku catatan terbuka dengan coretan 2 kolom
+  notebook() { const g = new THREE.Group(); const t = canvasTex(512, 320, (x, w, h) => { x.fillStyle = '#f6f1e2'; x.fillRect(0, 0, w, h); x.fillStyle = '#c8c0a8'; x.fillRect(w / 2 - 2, 0, 4, h);
+      x.strokeStyle = '#b8cde0'; x.lineWidth = 2; for (let i = 1; i < 9; i++) { x.beginPath(); x.moveTo(0, i * 36); x.lineTo(w, i * 36); x.stroke(); }
+      x.font = '800 30px Poppins'; x.fillStyle = '#c0281e'; x.fillText('NONTON', 30, 30); x.fillStyle = '#2e8a3a'; x.fillText('NGGAK', w / 2 + 30, 30);
+      x.font = '700 30px Poppins'; for (let i = 0; i < 6; i++) { x.fillStyle = '#c0281e'; x.fillText('0-1  ✗', 40, 70 + i * 36); x.fillStyle = '#2e8a3a'; x.fillText('GOL ✓', w / 2 + 40, 70 + i * 36); } });
+    const b = box(0.42, 0.02, 0.28, '#fff', { mat: toon('#ffffff', { map: t }), out: 0.006 }); b.position.y = 0.01; g.add(b); const cv = box(0.44, 0.012, 0.3, '#8a2a3a', { out: 0.004 }); cv.position.y = -0.002; g.add(cv);
+    const pen = cyl(0.008, 0.008, 0.16, '#2a4ab0', { out: false }); pen.rotation.z = Math.PI / 2; pen.rotation.y = 0.5; pen.position.set(0.12, 0.03, 0.06); g.add(pen); return g; },
+  // --- gembok besar (tempel di pintu)
+  padlock() { const g = new THREE.Group(); const b = box(0.16, 0.14, 0.06, '#d9a92a', { out: 0.006 }); g.add(b); const sh = mk(new THREE.TorusGeometry(0.055, 0.014, 10, 24, Math.PI), '#b8bcc4', { out: 's' }); sh.position.y = 0.07; g.add(sh);
+    const kh = cyl(0.012, 0.012, 0.01, '#3a2a10', { out: false }); kh.rotation.x = Math.PI / 2; kh.position.set(0, -0.01, 0.032); g.add(kh); return g; },
+  // --- sarung penutup mata (pita kotak-kotak; pasang di depan mata)
+  blindfold(c = '#2e5a9a') { const g = new THREE.Group(); const t = canvasTex(256, 64, (x, w, h) => { x.fillStyle = c; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(255,255,255,0.35)'; for (let i = 0; i < w; i += 32) x.fillRect(i, 0, 10, h); x.fillStyle = 'rgba(0,0,0,0.25)'; for (let j = 0; j < h; j += 32) x.fillRect(0, j, w, 10); });
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.16, 40, 1, true), STYLE3D ? new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, side: THREE.DoubleSide }) : toon('#ffffff', { map: t })); m.castShadow = true; g.add(m); return g; },
   tire() { const g = new THREE.Group(); const t = mk(new THREE.TorusGeometry(0.28, 0.1, 16, 40), '#1c1c20', { out: 'm' }); t.rotation.x = Math.PI / 2; t.position.y = 0.1; g.add(t); return g; },
   // --- papan klasemen di kaki penyangga; covered=true → ditutup kain merah tua menjuntai
   standBoard(covered = true) { const g = new THREE.Group(); const W = 1.3, H = 1.6;
