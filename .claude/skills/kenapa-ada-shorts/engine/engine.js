@@ -579,11 +579,14 @@ const P = {
     return g; },
   // --- bus kota: panjang di sumbu x (depan = +x), sisi pintu menghadap +z. doorOpen = pintu terbuka.
   bus(c = '#2e7fd0', label = 'BUS KOTA', doorOpen = false) { const g = new THREE.Group(); const M = (col, o = {}) => STYLE3D ? new THREE.MeshPhysicalMaterial({ color: col, roughness: o.r ?? 0.3, metalness: o.m ?? 0.2, clearcoat: o.cc ?? 0.8 }) : toon(col);
-    const L = 7.2, H = 2.6, W = 2.3; const body = new THREE.Mesh(new RoundedBoxGeometry(L, H, W, 4, 0.25), M(c)); body.position.y = 0.45 + H / 2; body.castShadow = true; g.add(body);
+    const L = 7.2, H = 2.6, W = 2.3; const body = new THREE.Mesh(new RoundedBoxGeometry(L, 1.1, W, 4, 0.2), M(c)); body.position.y = 0.45 + 0.55; body.castShadow = true; g.add(body);
+    const top = new THREE.Mesh(new RoundedBoxGeometry(L, 0.5, W, 4, 0.2), M(c)); top.position.y = 0.45 + H - 0.25; top.castShadow = true; g.add(top);
+    for (let i = 0; i < 7; i++) for (const sz of [-1, 1]) { const pl = box(0.12, 1.1, 0.08, c, { out: 0.004 }); pl.position.set(-3.45 + i * 1.05, 2.1, sz * (W / 2 - 0.02)); g.add(pl); }
+    for (const sx of [-1, 1]) { const ew = box(0.1, 1.1, W, c, { out: 0.004 }); ew.position.set(sx * (L / 2 - 0.05), 2.1, 0); g.add(ew); }
     const stripe = new THREE.Mesh(new THREE.BoxGeometry(L + 0.02, 0.22, W + 0.02), M('#f2c230')); stripe.position.y = 1.05; g.add(stripe);
     const roof = new THREE.Mesh(new RoundedBoxGeometry(L - 0.4, 0.18, W - 0.4, 2, 0.06), M('#e8e8ee')); roof.position.y = 0.45 + H + 0.05; g.add(roof);
-    const glass = M('#22303e', { r: 0.05, m: 0.1, cc: 1 });
-    for (const sz of [-1, 1]) for (let i = 0; i < 6; i++) { const x = -2.9 + i * 1.05; if (sz > 0 && i === 5) continue; const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.95, 0.05), glass); p2.position.set(x, 2.05, sz * (W / 2 + 0.01)); g.add(p2); }
+    const glass = M('#22303e', { r: 0.05, m: 0.1, cc: 1 }); const sglass = STYLE3D ? new THREE.MeshPhysicalMaterial({ color: '#9ec8e8', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.28, depthWrite: false }) : toon('#9ec8e8', { transparent: true, opacity: 0.3 });
+    for (const sz of [-1, 1]) for (let i = 0; i < 6; i++) { const x = -2.9 + i * 1.05; if (sz > 0 && i === 5) continue; const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.95, 0.05), sglass); p2.position.set(x, 2.05, sz * (W / 2 + 0.01)); g.add(p2); }
     const ws = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.3, W - 0.3), glass); ws.position.set(L / 2 + 0.01, 1.95, 0); g.add(ws); const rw = ws.clone(); rw.position.x = -L / 2 - 0.01; rw.scale.y = 0.7; rw.position.y = 2.15; g.add(rw);
     const dp = new THREE.Group(); const d1 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.1, 0.06), glass); d1.position.set(0.475, 0, 0); dp.add(d1); const fr = box(0.97, 0.1, 0.07, '#c0c4cc', { out: false }); fr.position.set(0.475, 0.5, 0.01); dp.add(fr);
     dp.position.set(L / 2 - 1.55, 1.55, W / 2 + 0.03); if (doorOpen) dp.rotation.y = -1.6; g.add(dp);
