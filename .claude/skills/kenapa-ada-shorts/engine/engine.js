@@ -577,6 +577,35 @@ const P = {
       const tl2 = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 0.04), new THREE.MeshBasicMaterial({ color: '#d0302a' })); tl2.position.set(sx * 0.55, 0.7, -1.96); g.add(tl2); }
     const grill = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.14, 0.04), M('#2a2a30', { r: 0.4 })); grill.position.set(0, 0.55, 1.96); g.add(grill);
     return g; },
+  // --- bus kota: panjang di sumbu x (depan = +x), sisi pintu menghadap +z. doorOpen = pintu terbuka.
+  bus(c = '#2e7fd0', label = 'BUS KOTA', doorOpen = false) { const g = new THREE.Group(); const M = (col, o = {}) => STYLE3D ? new THREE.MeshPhysicalMaterial({ color: col, roughness: o.r ?? 0.3, metalness: o.m ?? 0.2, clearcoat: o.cc ?? 0.8 }) : toon(col);
+    const L = 7.2, H = 2.6, W = 2.3; const body = new THREE.Mesh(new RoundedBoxGeometry(L, H, W, 4, 0.25), M(c)); body.position.y = 0.45 + H / 2; body.castShadow = true; g.add(body);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(L + 0.02, 0.22, W + 0.02), M('#f2c230')); stripe.position.y = 1.05; g.add(stripe);
+    const roof = new THREE.Mesh(new RoundedBoxGeometry(L - 0.4, 0.18, W - 0.4, 2, 0.06), M('#e8e8ee')); roof.position.y = 0.45 + H + 0.05; g.add(roof);
+    const glass = M('#22303e', { r: 0.05, m: 0.1, cc: 1 });
+    for (const sz of [-1, 1]) for (let i = 0; i < 6; i++) { const x = -2.9 + i * 1.05; if (sz > 0 && i === 5) continue; const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.95, 0.05), glass); p2.position.set(x, 2.05, sz * (W / 2 + 0.01)); g.add(p2); }
+    const ws = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.3, W - 0.3), glass); ws.position.set(L / 2 + 0.01, 1.95, 0); g.add(ws); const rw = ws.clone(); rw.position.x = -L / 2 - 0.01; rw.scale.y = 0.7; rw.position.y = 2.15; g.add(rw);
+    const dp = new THREE.Group(); const d1 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.1, 0.06), glass); d1.position.set(0.475, 0, 0); dp.add(d1); const fr = box(0.97, 0.1, 0.07, '#c0c4cc', { out: false }); fr.position.set(0.475, 0.5, 0.01); dp.add(fr);
+    dp.position.set(L / 2 - 1.55, 1.55, W / 2 + 0.03); if (doorOpen) dp.rotation.y = -1.6; g.add(dp);
+    const sg = textTex([label], { bg: '#111', fg: '#ffb020', w: 512, h: 96, font: '900 64px Poppins' }); const sn = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.32), new THREE.MeshBasicMaterial({ map: sg, toneMapped: false })); sn.position.set(L / 2 + 0.04, 2.8, 0); sn.rotation.y = Math.PI / 2; g.add(sn);
+    const side = textTex([label], { bg: c, fg: '#ffffff', w: 1024, h: 128, font: '900 96px Poppins' }); const sd = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.45), new THREE.MeshBasicMaterial({ map: side, toneMapped: false, transparent: true })); sd.position.set(-0.8, 1.35, W / 2 + 0.03); g.add(sd);
+    for (const sz of [-1, 1]) for (const x of [2.3, -2.3]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.34, 24), M('#18181c', { r: 0.8, m: 0, cc: 0 })); w.rotation.x = Math.PI / 2; w.position.set(x, 0.48, sz * (W / 2 - 0.1)); w.castShadow = true; g.add(w);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.36, 16), M('#c8ccd4', { r: 0.2, m: 0.9 })); hub.rotation.x = Math.PI / 2; hub.position.copy(w.position); g.add(hub); }
+    for (const sz of [-1, 1]) { const hl = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), new THREE.MeshBasicMaterial({ color: '#fff4d0' })); hl.scale.set(0.4, 0.8, 1.2); hl.position.set(L / 2 + 0.02, 0.95, sz * 0.8); g.add(hl);
+      const arm = box(0.5, 0.05, 0.05, '#222', { out: false }); arm.position.set(L / 2 - 0.05, 2.4, sz * (W / 2 + 0.25)); g.add(arm); const mir = box(0.08, 0.4, 0.25, '#222', { out: 0.004 }); mir.position.set(L / 2 + 0.2, 2.2, sz * (W / 2 + 0.45)); mir.name = 'spion'; g.add(mir); }
+    return g; },
+  // --- truk derek dishub: kabin di +x, bak + lengan derek di -x
+  towTruck(c = '#f07a1a') { const g = new THREE.Group(); const M = (col, o = {}) => STYLE3D ? new THREE.MeshPhysicalMaterial({ color: col, roughness: o.r ?? 0.3, metalness: o.m ?? 0.2, clearcoat: o.cc ?? 0.8 }) : toon(col);
+    const cab = new THREE.Mesh(new RoundedBoxGeometry(1.8, 1.8, 2.2, 4, 0.2), M(c)); cab.position.set(1.6, 1.45, 0); cab.castShadow = true; g.add(cab);
+    const ws = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.8, 1.9), M('#22303e', { r: 0.05 })); ws.position.set(2.51, 1.85, 0); g.add(ws);
+    for (const sz of [-1, 1]) { const sw = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.7, 0.05), M('#22303e', { r: 0.05 })); sw.position.set(1.7, 1.85, sz * 1.11); g.add(sw); }
+    const bed = new THREE.Mesh(new RoundedBoxGeometry(3.4, 0.4, 2.2, 2, 0.08), M('#3a3a42')); bed.position.set(-1.1, 0.85, 0); bed.castShadow = true; g.add(bed);
+    const arm = new THREE.Mesh(new RoundedBoxGeometry(0.3, 0.3, 2.8, 2, 0.06), M('#f2c230')); arm.rotation.y = Math.PI / 2; arm.rotation.z = 0.5; arm.position.set(-1.6, 1.7, 0); arm.castShadow = true; g.add(arm);
+    const hook = mk(new THREE.TorusGeometry(0.12, 0.035, 8, 16, Math.PI * 1.4), '#c0c4cc', { out: 's' }); hook.position.set(-3.0, 1.6, 0); g.add(hook); const chain = cyl(0.015, 0.015, 0.8, '#888', { out: false }); chain.position.set(-2.95, 2.05, 0); g.add(chain);
+    const bc = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), new THREE.MeshBasicMaterial({ color: '#ffb020' })); bc.position.set(1.6, 2.45, 0); g.add(bc);
+    const tx = textTex(['DEREK'], { bg: c, fg: '#ffffff', w: 512, h: 128, font: '900 100px Poppins' }); for (const sz of [-1, 1]) { const t = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.35), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false })); t.position.set(1.5, 1.1, sz * 1.115); if (sz < 0) t.rotation.y = Math.PI; g.add(t); }
+    for (const sz of [-1, 1]) for (const x of [1.7, -0.6, -1.9]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.32, 24), M('#18181c', { r: 0.8, m: 0, cc: 0 })); w.rotation.x = Math.PI / 2; w.position.set(x, 0.42, sz * 1.0); w.castShadow = true; g.add(w); }
+    return g; },
   cone() { const g = new THREE.Group(); const m = STYLE3D ? new THREE.MeshStandardMaterial({ color: '#f07a1a', roughness: 0.45 }) : toon('#f07a1a');
     const c = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.55, 24), m); c.position.y = 0.3; c.castShadow = true; g.add(c);
     const band = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.105, 0.1, 24), STYLE3D ? new THREE.MeshStandardMaterial({ color: '#f4f4f0', roughness: 0.3 }) : toon('#f4f4f0')); band.position.y = 0.33; g.add(band);
