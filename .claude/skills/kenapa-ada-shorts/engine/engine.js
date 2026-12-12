@@ -609,6 +609,21 @@ const P = {
     const tx = textTex(['DEREK'], { bg: c, fg: '#ffffff', w: 512, h: 128, font: '900 100px Poppins' }); for (const sz of [-1, 1]) { const t = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.35), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false })); t.position.set(1.5, 1.1, sz * 1.115); if (sz < 0) t.rotation.y = Math.PI; g.add(t); }
     for (const sz of [-1, 1]) for (const x of [1.7, -0.6, -1.9]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.32, 24), M('#18181c', { r: 0.8, m: 0, cc: 0 })); w.rotation.x = Math.PI / 2; w.position.set(x, 0.42, sz * 1.0); w.castShadow = true; g.add(w); }
     return g; },
+  // --- satu gorengan untuk dilempar: kind = bakwan | tahu | cireng (ukuran dibesarkan agar terbaca di layar)
+  goreng(kind = 'bakwan') { const g = new THREE.Group();
+    if (kind === 'tahu') { const t = mk(new THREE.ConeGeometry(0.16, 0.13, 3), '#e0a03a', { out: 's' }); t.rotation.x = Math.PI / 2; t.scale.set(1, 1, 0.9); g.add(t); const f = sph(0.05, '#6a9a3a', { out: false }); f.position.set(0, 0.02, 0.05); f.scale.set(1.4, 0.5, 0.6); g.add(f); }
+    else if (kind === 'cireng') { const c = sph(0.13, '#efe2c4', { out: 's' }); c.scale.set(1.3, 0.35, 0.9); g.add(c); const rr = rnd(3); for (let i = 0; i < 6; i++) { const d = sph(0.025, '#d8bf8a', { out: false }); d.position.set(-0.1 + rr() * 0.2, 0.04, -0.06 + rr() * 0.12); g.add(d); } }
+    else { const r = rnd(7); for (let i = 0; i < 7; i++) { const b = sph(0.08, i % 3 ? '#c9862a' : '#b06a1e', { out: 's' }); b.scale.set(1.2, 0.45, 1.0); b.position.set((r() - 0.5) * 0.16, (r() - 0.5) * 0.03, (r() - 0.5) * 0.14); g.add(b); }
+      for (let i = 0; i < 5; i++) { const c = cyl(0.012, 0.012, 0.08, '#f07a2a', { out: false }); c.rotation.z = Math.PI / 2; c.rotation.y = r() * 3; c.position.set((r() - 0.5) * 0.16, 0.04, (r() - 0.5) * 0.12); g.add(c); } }
+    return g; },
+  // --- gerobak gorengan: meja + kaca etalase + wajan
+  gerobakGoreng() { const g = new THREE.Group(); const t = box(1.6, 0.9, 0.8, '#3a7ac0', { out: 0.01 }); t.position.y = 0.45; g.add(t);
+    const gl = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 0.6), STYLE3D ? new THREE.MeshPhysicalMaterial({ color: '#cfe8f0', transparent: true, opacity: 0.3, roughness: 0.05 }) : toon('#cfe8f0')); gl.position.y = 1.15; g.add(gl);
+    for (let i = 0; i < 9; i++) { const f = sph(0.07, i % 2 ? '#c9862a' : '#e0a03a', { out: 's' }); f.scale.set(1.3, 0.5, 1); f.position.set(-0.55 + (i % 5) * 0.27, 0.96, -0.12 + Math.floor(i / 5) * 0.22); g.add(f); }
+    const w = mk(new THREE.SphereGeometry(0.35, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), '#2a2a2e', { out: 's' }); w.position.set(0.55, 1.25, 0.0); g.add(w); const oil = cyl(0.33, 0.33, 0.01, '#e0b040', { out: false }); oil.position.set(0.55, 1.12, 0); g.add(oil);
+    const sg = textTex(['GORENGAN'], { bg: '#f2c230', fg: '#c0281e', w: 512, h: 128, font: '900 90px Poppins' }); const sn = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.3), new THREE.MeshBasicMaterial({ map: sg, toneMapped: false })); sn.position.set(0, 0.6, 0.41); g.add(sn);
+    for (const sx of [-1, 1]) { const wh = cyl(0.18, 0.18, 0.06, '#222', { out: 's' }); wh.rotation.x = Math.PI / 2; wh.position.set(sx * 0.6, 0.18, 0.42); g.add(wh); }
+    return g; },
   cone() { const g = new THREE.Group(); const m = STYLE3D ? new THREE.MeshStandardMaterial({ color: '#f07a1a', roughness: 0.45 }) : toon('#f07a1a');
     const c = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.55, 24), m); c.position.y = 0.3; c.castShadow = true; g.add(c);
     const band = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.105, 0.1, 24), STYLE3D ? new THREE.MeshStandardMaterial({ color: '#f4f4f0', roughness: 0.3 }) : toon('#f4f4f0')); band.position.y = 0.33; g.add(band);
