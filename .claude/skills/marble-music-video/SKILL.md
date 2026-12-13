@@ -37,8 +37,17 @@ Detail angka (warna, ukuran, kamera) ada di `references/style.md`.
    $S/make_video.sh lagu.mp3 hasil.mp4 --watermark "@namakamu" --rail-at 15-17 --workers 3
    ```
    Lama render ≈ 4–6 menit untuk 45 dtk di 720×1280 (Chromium headless, CPU).
-3. **Cek hasil**: ambil beberapa frame (`ffmpeg -ss 10 -i hasil.mp4 -frames:v 1 cek.png`)
-   dan lihat; pastikan kelereng menyentuh papan pas di ketukan. Lalu kirim MP4 ke pengguna.
+3. **WAJIB cek sinkron** sebelum mengirim:
+   ```bash
+   python3 $S/check_sync.py <work dir>/scene.json hasil.mp4
+   ```
+   Target: median lag ≤ ±15 ms. Kalau lebih, skrip menyarankan `--offset` → render ulang
+   dengan offset itu. Lalu lihat beberapa frame di sekitar satu pantulan
+   (`ffmpeg -ss 10 -i hasil.mp4 -frames:v 1 cek.png`): kelereng harus jatuh MENIMPA bagian atas
+   papan dan papan menyala di frame yang sama. Baru kirim MP4 ke pengguna.
+4. Kalau pengguna bilang "tidak sinkron": tanyakan/uji arah geser. Kelereng kena duluan →
+   `--offset +0.03`; suara duluan → `--offset -0.03`. Bila pantulan mengikuti bunyi yang salah
+   (mis. vokal, bukan drum), coba `--band low` (ikut kick) atau `--sensitivity 0.7`.
 
 ### Opsi penting `make_video.sh`
 
@@ -56,6 +65,7 @@ Detail angka (warna, ukuran, kamera) ada di `references/style.md`.
 | `--overlay klip.mp4 --overlay-start 0 --overlay-end 7` | – | klip kecil melayang di dunia 3D saat intro (seperti referensi) |
 | `--trim 30-75` | – | hanya pakai potongan audio ini |
 | `--hit-sound` | mati | tambah bunyi "tik" kaca di tiap pantulan |
+| `--offset 0` | 0 | geser semua pantulan (detik): + = lebih lambat, − = lebih cepat |
 | `--workers 3` | 2 | halaman render paralel (≈ jumlah core − 1) |
 
 ### Menyetel agar paling mirip referensi
@@ -67,10 +77,14 @@ Detail angka (warna, ukuran, kamera) ada di `references/style.md`.
 
 ## Cara kerjanya (untuk modifikasi)
 
-- `scripts/onsets.py` — deteksi ketukan (spectral flux, numpy saja) → `onsets.json`.
+- `scripts/onsets.py` — deteksi ketukan (spectral flux, numpy saja), lalu tiap ketukan
+  dipresisikan ke serangan bunyi paling tajam (±3 ms) karena flux STFT ~25–45 ms terlalu awal
+  → `onsets.json`.
 - `scripts/plan.py` — merencanakan lintasan: busur balistik sungguhan (gravitasi) antar
   titik kontak; orientasi papan = normal pantulan `normalize(v_keluar − v_masuk)`, jadi
-  setiap pantulan terlihat fisik dan **mendarat tepat di detik ketukan**. Juga membangun rel
+  setiap pantulan terlihat fisik dan **mendarat tepat di detik ketukan**. Gravitasi kuat
+  (G=28), kelereng selalu memantul NAIK (`BOUNCE_UP`) dan papan dibatasi miring ≤ 32°
+  (`MIN_NY`) supaya kelereng jelas jatuh menimpa papan, bukan menyerempet sisinya. Juga membangun rel
   intro zig-zag, jeda rel, dan rel + pipa merah di akhir → `scene.json`.
 - `scripts/scene.html` — adegan Three.js (kelereng kaca shader fresnel + inti warna, papan
   emissive gradasi, sprite cahaya aditif, bayangan PCF lembut di dinding belakang, kamera
@@ -79,6 +93,7 @@ Detail angka (warna, ukuran, kamera) ada di `references/style.md`.
   di-encode libx264 lalu digabung.
 - `scripts/make_video.sh` — merangkai semuanya + mux audio AAC.
 - `scripts/hits_audio.py` — (opsional) bunyi tik di tiap pantulan.
+- `scripts/check_sync.py` — mengukur selisih waktu pantulan vs serangan bunyi di MP4 akhir.
 
 Ubah tampilan di bagian atas `scene.html` (`BG_TOP`, `PALETTE`, `RAIL_COLOR`, dll.) dan
 fisika/tata letak di konstanta atas `plan.py` (`G`, `R`, `ROLL_SPEED`, `DROP`).

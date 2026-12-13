@@ -59,6 +59,23 @@ def pick_peaks(env, dt, min_gap, sensitivity):
     return [round(t, 4) for t, _ in out]
 
 
+def refine(x, ts, back=0.04, fwd=0.07):
+    """Move every onset to the sharpest energy rise (the audible attack) at ~3 ms precision.
+    The STFT flux is ~25-45 ms early (window latency); this removes that bias."""
+    h = 64
+    e = np.sqrt(np.convolve(x.astype(np.float64) ** 2, np.ones(h) / h, "valid")[::h])
+    rise = np.diff(np.log(e + 1e-4))
+    dt = h / SR
+    out = []
+    for t in ts:
+        a, b = max(0, int((t - back) / dt)), min(len(rise), int((t + fwd) / dt))
+        if b - a < 3:
+            out.append(t); continue
+        j = a + int(np.argmax(rise[a:b]))
+        out.append(round((j + 1) * dt, 4))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("audio")
@@ -68,11 +85,16 @@ def main():
     ap.add_argument("--band", default="full", choices=["low", "mid", "high", "full"])
     ap.add_argument("--start", type=float, default=0.0, help="ignore onsets before")
     ap.add_argument("--end", type=float, default=0.0, help="ignore onsets after (0 = none)")
+    ap.add_argument("--offset", type=float, default=0.0,
+                    help="shift all hits (s); + = later. Use to fine-tune sync by ear")
     a = ap.parse_args()
     x = decode(a.audio)
     dur = len(x) / SR
     env, dt = onset_envelope(x, band=a.band)
     ts = pick_peaks(env, dt, a.min_gap, a.sensitivity)
+    ts = refine(x, ts)
+    if a.offset:
+        ts = [round(t + a.offset, 4) for t in ts]
     ts = [t for t in ts if t >= a.start and (a.end <= 0 or t <= a.end)]
     json.dump({"duration": round(dur, 4), "onsets": ts}, open(a.out, "w"), indent=1)
     gaps = np.diff(ts) if len(ts) > 1 else np.array([0])

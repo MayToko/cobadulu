@@ -20,7 +20,7 @@ Source: 44.47 s, 360×640 (9:16), 30 fps, H.264 + AAC 44.1 kHz stereo. One conti
 - Watermark: dark `#23263a`, semi-bold, ~3.7% of width, top-right (top 10%, right 9.5%).
 
 ## Geometry / camera (scene units)
-- Marble radius 0.27; plate ≈ 0.95 × 0.12 × 0.6; gravity 12 u/s².
+- Marble radius 0.27; plate ≈ 0.95 × 0.12 × 0.6; gravity 28 u/s²; plates tilt ≤ 32°; marble always rebounds upward.
 - Camera: FOV 42°, offset (+1.1, +4.4, +7.4) from smoothed marble position, looking 0.9 below
   it, rolled ~12° → plates appear diagonal like the reference. Marble sits near screen centre.
 - Sun light from front-upper-right → shadows fall down-left onto the wall at z = −3.2.

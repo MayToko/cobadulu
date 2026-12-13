@@ -17,18 +17,19 @@
 #   --overlay-start 0 --overlay-end 7
 #   --trim START-END        use only this part of the audio
 #   --hit-sound             mix a soft glass "tick" on every hit
+#   --offset 0              shift all hits in seconds (+ later, - earlier) to fine-tune sync
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 IN="$1"; OUT="$2"; shift 2
 WM=""; INTRO=6.5; OUTRO=2.6; RAILAT=""; MINGAP=0.22; SENS=1.0; BAND=full; SIZE=720x1280; FPS=30
-SEED=7; WORKERS=2; OVL=""; OS=0; OE=7; TRIM=""; HIT=0
+SEED=7; WORKERS=2; OVL=""; OS=0; OE=7; TRIM=""; HIT=0; OFFSET=0
 while [ $# -gt 0 ]; do case "$1" in
   --watermark) WM="$2"; shift 2;; --intro) INTRO="$2"; shift 2;; --outro) OUTRO="$2"; shift 2;;
   --rail-at) RAILAT="$2"; shift 2;; --min-gap) MINGAP="$2"; shift 2;; --sensitivity) SENS="$2"; shift 2;;
   --band) BAND="$2"; shift 2;; --size) SIZE="$2"; shift 2;; --fps) FPS="$2"; shift 2;;
   --seed) SEED="$2"; shift 2;; --workers) WORKERS="$2"; shift 2;; --overlay) OVL="$2"; shift 2;;
   --overlay-start) OS="$2"; shift 2;; --overlay-end) OE="$2"; shift 2;; --trim) TRIM="$2"; shift 2;;
-  --hit-sound) HIT=1; shift;;
+  --hit-sound) HIT=1; shift;; --offset) OFFSET="$2"; shift 2;;
   *) echo "unknown option $1"; exit 1;; esac; done
 W="${SIZE%x*}"; H="${SIZE#*x}"
 
@@ -43,7 +44,7 @@ else
 fi
 
 python3 "$HERE/onsets.py" "$WORK/audio.wav" -o "$WORK/onsets.json" \
-  --min-gap "$MINGAP" --sensitivity "$SENS" --band "$BAND"
+  --min-gap "$MINGAP" --sensitivity "$SENS" --band "$BAND" --offset "$OFFSET"
 
 OVL_ARGS=()
 if [ -n "$OVL" ]; then

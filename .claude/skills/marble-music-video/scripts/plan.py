@@ -18,10 +18,12 @@ Usage:
 """
 import argparse, json, math, random
 
-G = 12.0          # gravity (scene units / s^2)
+G = 28.0          # gravity (scene units / s^2) - strong so every bounce reads clearly
+BOUNCE_UP = 2.0   # min upward speed after each hit (clear 'tok' reversal on the beat)
 R = 0.27          # marble radius
 PLATE_T = 0.12    # plate thickness
-ROLL_SPEED = 2.6  # rail rolling speed
+MIN_NY = 0.85     # plates tilt at most ~32 deg from horizontal
+ROLL_SPEED = 3.0  # rail rolling speed
 DROP = 0.42       # free-fall time off a rail end
 
 
@@ -186,9 +188,20 @@ def main():
         elif rng.random() < 0.45:
             side = -side
         dx = side * (0.55 + 1.1 * dt) * rng.uniform(0.8, 1.2)
-        dy = -(0.45 + 1.7 * dt) * rng.uniform(0.85, 1.15)
+        dy = -(0.3 + 1.4 * dt) * rng.uniform(0.85, 1.15)
+        dy = max(dy, (BOUNCE_UP - 0.5 * G * dt) * dt)  # marble must go UP after the hit
         dz = rng.uniform(-0.35, 0.35) - pos[2] * 0.3
-        nxt = add(pos, v3(dx, dy, dz))
+        # keep every plate facing UP (tilt <= ~32 deg) so the marble visibly lands ON it,
+        # never grazes its side: shrink the sideways hop until the reflection normal is upright
+        for _ in range(12):
+            nxt = add(pos, v3(dx, dy, dz))
+            _, vout, _ = arc(t, t_next, pos, nxt)
+            if norm(sub(vout, v_in))[1] >= MIN_NY:
+                break
+            dx *= 0.75; dz *= 0.75
+            if abs(dx) < 0.15:
+                dx = abs(dx) * (1 if v_in[0] >= 0 else -1)  # follow the incoming direction
+        side = 1 if dx >= 0 else -1
         s, vout, v_next_in = arc(t, t_next, pos, nxt)
         plate_at(i, t, pos, v_in, vout)
         segs.append(s)

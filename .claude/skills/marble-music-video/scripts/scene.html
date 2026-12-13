@@ -262,15 +262,15 @@ window.renderAt = async (t) => {
   for (let k = 0; k < plates.length; k++) {
     const u = plates[k].userData, g = glows[k], d = t - u.t;
     let e = 0, flash = 0;
-    if (d >= 0) { e = Math.exp(-d / 1.6); flash = Math.exp(-d / 0.45); }
+    if (d >= -0.5 / S.fps) { const q = Math.max(d, 0); e = Math.exp(-q / 1.6); flash = Math.exp(-q / 0.45); }
     else if (d > -0.03) { e = 0; }
     u.mat.emissiveIntensity = 1.5 * e;
     u.mat.color.setScalar(1 - 0.9 * e);
     // tiny knock-down when hit
-    const kick = d >= 0 && d < 0.25 ? Math.sin(d / 0.25 * Math.PI) * 0.06 : 0;
+    const kick = d >= 0 && d < 0.22 ? Math.sin(d / 0.22 * Math.PI) * 0.09 : 0;
     plates[k].position.copy(V(S.plates[k].c)).add(V(S.plates[k].n).multiplyScalar(-kick));
     g.glow.material.opacity = 0.55 * flash + 0.12 * e;
-    g.beam.material.opacity = 0.55 * Math.exp(-Math.max(d, 0) / 0.9) * (d >= 0 ? 1 : 0);
+    g.beam.material.opacity = 0.55 * Math.exp(-Math.max(d, 0) / 0.9) * (d >= -0.5 / S.fps ? 1 : 0);
   }
   if (ovl) {
     const o = S.overlay, on = t >= o.start && t <= o.end;
