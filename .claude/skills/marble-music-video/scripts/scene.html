@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html,body{margin:0;padding:0;overflow:hidden;background:#555c7c}
+  #wm{position:absolute;top:10.2%;right:9.5%;font:600 3.7vw/1 'Inter','DejaVu Sans',sans-serif;
+      color:#23263a;letter-spacing:.02em;opacity:.9}
+  canvas{display:block}
+</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="wm"></div>
+<script type="module">
+import * as THREE from 'three';
+
+// ---------- look (measured from the reference video) ----------
+const BG_TOP = 0x6a7192, BG_BOTTOM = 0x464c6a;   // blue-grey backdrop
+const RAIL_COLOR = 0x4a63b8, TIE_COLOR = 0x111318;
+// hit colours seen in the reference: cyan, green, blue, pink, red, violet, aqua
+const PALETTE = ['#1fe0ff', '#35f07a', '#2f6bff', '#ff3d9a', '#ff3b3b', '#8f5bff', '#22d3c5', '#38bdf8', '#a3e635', '#f472b6'];
+const PLATE_COLOR = 0xe9ebf2, POST_COLOR = 0x0c0d12, TUBE_COLOR = 0x9c1c17;
+
+let S, renderer, scene, camera, ball, ballCore, sun, plates = [], glows = [], ovl;
+const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+
+function gradientTex(stops, w = 256, h = 4, vertical = false) {
+  const c = document.createElement('canvas'); c.width = vertical ? h : w; c.height = vertical ? w : h;
+  const g = c.getContext('2d');
+  const gr = vertical ? g.createLinearGradient(0, 0, 0, w) : g.createLinearGradient(0, 0, w, 0);
+  stops.forEach(([o, col]) => gr.addColorStop(o, col));
+  g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function radialTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'); const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(255,255,255,.45)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  return new THREE.CanvasTexture(c);
+}
+function beamTex() { // soft light fan, like the coloured light shafts in the reference
+  const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+  const g = c.getContext('2d');
+  for (let y = 0; y < 256; y++) {
+    const k = y / 255, half = 10 + 54 * k;
+    const gr = g.createLinearGradient(64 - half, 0, 64 + half, 0);
+    const a = (1 - k) * 0.9;
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, `rgba(255,255,255,${a})`);
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, y, 128, 1);
+  }
+  return new THREE.CanvasTexture(c);
+}
+
+// ---------- trajectory ----------
+function rollPos(seg, t) {
+  const pts = seg.pts; if (!seg._cum) {
+    seg._cum = [0]; for (let i = 1; i < pts.length; i++)
+      seg._cum.push(seg._cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]));
+  }
+  const L = seg._cum[seg._cum.length - 1];
+  const s = Math.min(1, Math.max(0, (t - seg.t0) / (seg.t1 - seg.t0))) * L;
+  let i = 1; while (i < pts.length - 1 && seg._cum[i] < s) i++;
+  const a = seg._cum[i - 1], b = seg._cum[i], k = b > a ? (s - a) / (b - a) : 0;
+  return [0, 1, 2].map(j => pts[i - 1][j] + (pts[i][j] - pts[i - 1][j]) * k);
+}
+function ballPos(t) {
+  const segs = S.segments;
+  let seg = segs[segs.length - 1];
+  if (t <= segs[0].t0) seg = segs[0];
+  else for (const s of segs) if (t >= s.t0 && t <= s.t1) { seg = s; break; }
+  const tt = Math.min(Math.max(t, seg.t0), seg.t1);
+  if (seg.type === 'roll') return rollPos(seg, tt);
+  const d = tt - seg.t0;
+  return [seg.p0[0] + seg.v0[0] * d, seg.p0[1] + seg.v0[1] * d - 0.5 * S.gravity * d * d, seg.p0[2] + seg.v0[2] * d];
+}
+function camTarget(t) { // smoothed follow (pure function of t -> deterministic)
+  const acc = [0, 0, 0]; let wsum = 0;
+  for (let k = -12; k <= 4; k++) {
+    const tk = t + k * 0.05, w = Math.exp(-(k * k) / 40);
+    const p = ballPos(Math.max(0, Math.min(S.duration, tk)));
+    acc[0] += p[0] * w; acc[1] += p[1] * w; acc[2] += p[2] * w; wsum += w;
+  }
+  return acc.map(v => v / wsum);
+}
+
+// ---------- builders ----------
+function buildRail(r) {
+  const pts = r.pts.map(V), g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: RAIL_COLOR, metalness: .3, roughness: .35 });
+  const tieMat = new THREE.MeshStandardMaterial({ color: TIE_COLOR, roughness: .8 });
+  const R = S.radius;
+  for (const side of [-1, 1]) {
+    const off = pts.map((p, i) => {
+      const q = pts[Math.min(i + 1, pts.length - 1)], o = pts[Math.max(i - 1, 0)];
+      const dir = q.clone().sub(o).normalize();
+      const sideV = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
+      return p.clone().add(sideV.multiplyScalar(side * R * 0.75)).add(new THREE.Vector3(0, -R * 0.68, 0));
+    });
+    const curve = new THREE.CatmullRomCurve3(off);
+    const m = new THREE.Mesh(new THREE.TubeGeometry(curve, off.length * 6, 0.035, 6), mat);
+    m.castShadow = true; g.add(m);
+  }
+  // ties + little posts every ~0.55
+  let acc = 0;
+  for (let i = 1; i < pts.length; i++) {
+    acc += pts[i].distanceTo(pts[i - 1]);
+    if (acc < 0.55) continue; acc = 0;
+    const dir = pts[Math.min(i + 1, pts.length - 1)].clone().sub(pts[i - 1]).normalize();
+    const tie = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, R * 1.9), tieMat);
+    tie.position.copy(pts[i]).add(new THREE.Vector3(0, -R * 0.78, 0));
+    tie.lookAt(tie.position.clone().add(dir)); tie.rotateY(Math.PI / 2);
+    tie.castShadow = true; g.add(tie);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.55, 0.025), tieMat);
+    post.position.copy(pts[i]).add(new THREE.Vector3(0, -R * 0.78 - 0.27, -R * 0.75));
+    post.castShadow = true; g.add(post);
+  }
+  if (r.tube) { // red end tube the marble rolls into
+    const c = new THREE.CatmullRomCurve3(r.tube.map(V));
+    const tm = new THREE.MeshStandardMaterial({ color: TUBE_COLOR, roughness: .45, side: THREE.DoubleSide });
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(c, 40, S.radius * 1.55, 20, false), tm);
+    tube.castShadow = true; g.add(tube);
+    for (const k of [0.3, 0.55]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(S.radius * 1.58, 0.02, 6, 24),
+        new THREE.MeshStandardMaterial({ color: 0x111111 }));
+      ring.position.copy(c.getPoint(k)); ring.lookAt(c.getPoint(k).add(c.getTangent(k))); g.add(ring);
+    }
+  }
+  return g;
+}
+
+function stick(a, b, mat, r = 0.018) {
+  const len = a.distanceTo(b), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 5), mat);
+  m.position.copy(a).add(b).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+  m.castShadow = true; return m;
+}
+function buildPlate(p, gradient) {
+  const g = new THREE.Group(), len = p.len, T = S.plateT;
+  const mat = new THREE.MeshStandardMaterial({ color: PLATE_COLOR, roughness: .55, metalness: 0,
+    emissive: 0xffffff, emissiveMap: gradient, emissiveIntensity: 0 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(len * 0.85, T, 0.6), mat);
+  body.castShadow = true; body.receiveShadow = true; g.add(body);
+  const dark = new THREE.MeshStandardMaterial({ color: POST_COLOR, roughness: .7 });
+  const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.01, 10), dark);
+  dot.position.set(len * 0.12, T / 2 + 0.004, 0); g.add(dot);
+  const n = V(p.n).normalize();
+  g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
+  g.rotateY(p.yaw);
+  g.position.copy(V(p.c));
+  g.userData = { mat, t: p.t, i: p.i };
+  // world-vertical stand behind the plate: short arm + long post (casts the long shadow lines)
+  const c = V(p.c), top = c.clone().add(new THREE.Vector3(0.05, -0.18, -0.55));
+  const arm = stick(c.clone().add(new THREE.Vector3(0, -T * 0.6, 0)), top, dark);
+  const post = stick(top, top.clone().add(new THREE.Vector3(0, -2.4, 0)), dark);
+  const foot = stick(top.clone().add(new THREE.Vector3(0, -2.4, 0)), top.clone().add(new THREE.Vector3(0.45, -2.4, 0)), dark);
+  g.userData.stand = [arm, post, foot];
+  return g;
+}
+
+function buildBall() {
+  const R = S.radius, g = new THREE.Group();
+  // glass shell with fresnel rim
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(R, 48, 32), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    vertexShader: `varying vec3 vN; varying vec3 vV;
+      void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `varying vec3 vN; varying vec3 vV;
+      void main(){ float f = pow(1.-max(dot(vN,vV),0.),2.2);
+        vec3 L = normalize(vec3(-.4,.6,.7)); vec3 H = normalize(L+vV);
+        float sp = pow(max(dot(vN,H),0.),90.);
+        vec3 c = mix(vec3(.62,.83,1.), vec3(.85,.95,1.), f) + sp;
+        gl_FragColor = vec4(c, .04 + .85*f + sp); }`
+  }));
+  shell.renderOrder = 2; g.add(shell);
+  // coloured inner swirl (red / yellow / green / blue vanes)
+  const tex = gradientTex([[0, '#2a7de0'], [.3, '#22c55e'], [.55, '#facc15'], [.8, '#ef4444'], [1, '#b91c1c']], 256, 4, true);
+  const coreMat = new THREE.MeshStandardMaterial({ map: tex, roughness: .4, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .35 });
+  const core = new THREE.Group();
+  for (let k = 0; k < 2; k++) {
+    const geo = new THREE.SphereGeometry(R * 0.66, 24, 16, 0, Math.PI * 0.8, 0.25, Math.PI - 0.5);
+    const m = new THREE.Mesh(geo, coreMat); m.scale.set(1, 1, 0.12); m.rotation.y = k * Math.PI; core.add(m);
+  }
+  g.add(core);
+  const shadowCaster = new THREE.Mesh(new THREE.SphereGeometry(R, 16, 12), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+  shadowCaster.castShadow = true; g.add(shadowCaster);
+  ballCore = core;
+  return g;
+}
+
+function hsl(h, s, l) { return `hsl(${(h * 360) % 360},${s}%,${l}%)`; }
+
+window.setup = async (scene_) => {
+  S = scene_;
+  document.getElementById('wm').textContent = S.watermark || '';
+  renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(S.width, S.height);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  document.body.appendChild(renderer.domElement);
+  scene = new THREE.Scene();
+  scene.background = gradientTex([[0, '#' + BG_TOP.toString(16)], [1, '#' + BG_BOTTOM.toString(16)]], 256, 4, true);
+  camera = new THREE.PerspectiveCamera(42, S.width / S.height, 0.1, 200);
+
+  scene.add(new THREE.HemisphereLight(0xc9d2ff, 0x3a3f58, 1.25));
+  sun = new THREE.DirectionalLight(0xffffff, 1.9);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 12, bottom: -12, near: 1, far: 60 });
+  sun.shadow.radius = 4; sun.shadow.bias = -0.0008;
+  scene.add(sun); scene.add(sun.target);
+
+  // backdrop wall that receives all the shadows
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000),
+    new THREE.MeshStandardMaterial({ color: 0x5f6788, roughness: 1 }));
+  wall.position.z = -3.2; wall.receiveShadow = true; scene.add(wall);
+
+  for (const r of S.rails) scene.add(buildRail(r));
+  const rt = radialTex(), bt = beamTex();
+  for (const p of S.plates) {
+    const pal = PALETTE[p.i % PALETTE.length], pal2 = PALETTE[(p.i + 1) % PALETTE.length];
+    const grad = gradientTex([[0, pal], [.55, pal], [1, pal2]]);
+    const m = buildPlate(p, grad); scene.add(m); m.userData.stand.forEach(x => scene.add(x)); plates.push(m);
+    const col = new THREE.Color(pal);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: rt, color: col, transparent: true,
+      blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+    glow.scale.set(3.2, 3.2, 1); glow.position.copy(V(p.c)).add(V(p.n).multiplyScalar(0.4));
+    scene.add(glow);
+    const beam = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 5.5), new THREE.MeshBasicMaterial({
+      map: bt, color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, side: THREE.DoubleSide }));
+    const n = V(p.n);
+    beam.position.copy(V(p.c)).add(n.clone().multiplyScalar(2.7)).add(new THREE.Vector3(0, 0, -0.5));
+    beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), n.clone().setZ(0).normalize());
+    scene.add(beam);
+    glows.push({ glow, beam, t: p.t });
+  }
+  ball = buildBall(); scene.add(ball);
+
+  if (S.overlay) {
+    const tex = new THREE.Texture(); tex.colorSpace = THREE.SRGBColorSpace;
+    ovl = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.46), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+    ovl.position.copy(V(S.overlay.pos)); ovl.castShadow = true; scene.add(ovl);
+    ovl.userData.tex = tex; ovl.userData.img = new Image();
+  }
+  await new Promise(r => setTimeout(r, 50));
+};
+
+function loadImg(img, src) { return new Promise(res => { img.onload = res; img.onerror = res; img.src = src; }); }
+
+window.renderAt = async (t) => {
+  const p = V(ballPos(t));
+  ball.position.copy(p);
+  ballCore.rotation.set(t * 3.1, t * 4.3, 0);
+  const c = V(camTarget(t));
+  camera.position.set(c.x + 1.1, c.y + 4.4, c.z + 7.4);
+  camera.up.set(Math.sin(-0.22), Math.cos(0.22), 0);
+  camera.lookAt(c.x + 0.15, c.y - 0.9, c.z);
+  sun.position.set(c.x + 4, c.y + 7, c.z + 14); sun.target.position.set(c.x, c.y - 1, -3.2);
+
+  for (let k = 0; k < plates.length; k++) {
+    const u = plates[k].userData, g = glows[k], d = t - u.t;
+    let e = 0, flash = 0;
+    if (d >= 0) { e = Math.exp(-d / 1.6); flash = Math.exp(-d / 0.45); }
+    else if (d > -0.03) { e = 0; }
+    u.mat.emissiveIntensity = 1.5 * e;
+    u.mat.color.setScalar(1 - 0.9 * e);
+    // tiny knock-down when hit
+    const kick = d >= 0 && d < 0.25 ? Math.sin(d / 0.25 * Math.PI) * 0.06 : 0;
+    plates[k].position.copy(V(S.plates[k].c)).add(V(S.plates[k].n).multiplyScalar(-kick));
+    g.glow.material.opacity = 0.55 * flash + 0.12 * e;
+    g.beam.material.opacity = 0.55 * Math.exp(-Math.max(d, 0) / 0.9) * (d >= 0 ? 1 : 0);
+  }
+  if (ovl) {
+    const o = S.overlay, on = t >= o.start && t <= o.end;
+    ovl.visible = on;
+    if (on) {
+      let idx = Math.floor((t - o.start) * o.fps) + 1;
+      if (o.count) idx = Math.min(idx, o.count);
+      await loadImg(ovl.userData.img, `/overlay/${String(idx).padStart(5, '0')}.jpg`);
+      ovl.userData.tex.image = ovl.userData.img; ovl.userData.tex.needsUpdate = true;
+      ovl.quaternion.copy(camera.quaternion);
+    }
+  }
+  renderer.render(scene, camera);
+};
+window.ready = true;
+</script>
+</body>
+</html>
